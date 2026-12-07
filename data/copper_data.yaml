@@ -1,0 +1,199 @@
+# CUPRUM calibration data, calendar year 2025, with a 2026 update block
+# ----------------------------------------------------------------------------
+# Units: quantities in thousand tonnes of contained copper per year (kt Cu/yr);
+# prices and costs in US$ per tonne of contained copper (US$/t Cu) unless a key
+# says otherwise (freight on concentrate is quoted per wet metric tonne, wmt).
+#
+# Every value carries a `src` tag that resolves to an entry in data/sources.md.
+# ASSUMPTION marks a modelling choice with no direct primary source.
+# CALIBRATED marks a value set by src/copper/data.py:calibrate().
+# DERIVED marks a value computed from sourced figures by a stated identity.
+# ----------------------------------------------------------------------------
+
+meta:
+  calibration_year: 2025
+  lme_price: 9947              # LME grade A cash, 2025 annual average, US$/t
+  lme_src: WB-PINK-2026-02
+  price_anchor_region: China   # delivered cathode price in China = LME in calibration
+  payable_share: 0.965         # share of contained Cu paid to the miner; 1 - payable = free metal
+  payable_src: ASSUMPTION      # industry convention for clean concentrate (96.5%, min 1 unit)
+  conc_tc_per_tcu_factor: 6.19 # converts a TC in $/dmt with RC = TC/10 c/lb into $/t Cu at 26% Cu
+  observed_tc:
+    # Treatment charges in $/dmt (RC = TC/10 in c/lb by convention)
+    benchmark_2025: 21.25      # Antofagasta-Jiangxi 2025 annual
+    benchmark_2026: 0.0        # Antofagasta-Chinese smelter 2026 annual
+    spot_2025_avg: -40.0       # mid-range of Platts/Fastmarkets spot assessments, 2025 (see sources.md)
+    spot_2026_avg: -136.0      # SMM weekly spot index, mean of 45 readings to 27 Nov 2026 (SMM-TC-2026)
+    spot_2026_alt: -148.0      # mean of seven Platts point assessments Jan-Oct 2026 plus Argus Nov (sensitivity)
+    src: [ANTO-2025-BM, ANTO-2026-BM, PLATTS-TC-2025, PLATTS-TC-2026, SMM-TC-2026]
+
+# ----------------------------------------------------------------------------
+# 1. MINE SUPPLY OF CONCENTRATE (copper content)
+#    conc   : 2025 copper-in-concentrate output (mine output minus SX-EW)
+#    grade  : copper content of the region's concentrate (wet basis uses moisture)
+#    loc    : port/location key for the distance table below
+#    access : smelter regions the concentrate may reach (omitted = all)
+# ----------------------------------------------------------------------------
+mines:
+  Chile:          {conc: 4170, grade: 0.28, loc: CL, src: [USGS-MCS26-CU, ICSG-FB26, DERIVED]}  # 5,300 mine less 1,130 SX-EW (ICSG: ~2/3 of 1.7 Mt refined is SX-EW)
+  Peru:           {conc: 2600, grade: 0.25, loc: PE, src: [USGS-MCS26-CU, ASSUMPTION]}          # 2,700 less ~100 SX-EW
+  Central_Africa: {conc: 1140, grade: 0.35, loc: AF, src: [USGS-MCS26-CU, ICSG-FB26, DERIVED]}  # DRC 3,200 + Zambia 940 less 3,000 SX-EW
+  Indonesia:      {conc: 710,  grade: 0.26, loc: ID, src: [USGS-MCS26-CU]}
+  Australia:      {conc: 700,  grade: 0.24, loc: AU, src: [USGS-MCS26-CU, ASSUMPTION]}          # 730 less ~30 SX-EW
+  USA:            {conc: 610,  grade: 0.25, loc: USW, src: [USGS-MCS26-CU, ASSUMPTION]}         # 1,000 less ~390 SX-EW
+  Canada:         {conc: 500,  grade: 0.24, loc: CAW, src: [USGS-MCS26-CU]}
+  Mexico:         {conc: 540,  grade: 0.25, loc: MX, src: [USGS-MCS26-CU, ASSUMPTION]}          # 690 less ~150 SX-EW
+  Russia_Kaz:     {conc: 1960, grade: 0.20, loc: RK, src: [USGS-MCS26-CU, ASSUMPTION]}          # Russia 1,300 + Kazakhstan 710 less ~50 SX-EW
+  China:          {conc: 1700, grade: 0.20, loc: CN, access: [China], src: [USGS-MCS26-CU, ASSUMPTION]}  # 1,800 less ~100 SX-EW
+  Mongolia:       {conc: 450,  grade: 0.24, loc: MN, access: [China], src: [ICSG-PR-2025, ASSUMPTION]}   # part of USGS "other"; ICSG reports +37% in 2025
+  Europe:         {conc: 1110, grade: 0.22, loc: EU, src: [USGS-MCS26-CU, ASSUMPTION]}          # Poland 410 + ~700 (Serbia, Sweden, Spain, Portugal, Bulgaria, Finland)
+  Other:          {conc: 1650, grade: 0.24, loc: ME, src: [USGS-MCS26-CU, ASSUMPTION]}          # rest of USGS "other countries"
+
+mine_supply:
+  band: 0.04          # sloped band of +/-4% of volume around the 2025 output
+  elasticity: 0.15    # short-run supply elasticity over the band; ASSUMPTION (inelastic per SHOJAEDDINI-2025; VERTIER-2025 find ~0.5 within a year, so the Monte Carlo spans 0.05-0.5)
+  steps: 201          # odd, so the 2025 output sits at the midpoint of the middle step
+  inframarginal_cost_share: 0.45   # cost of volume below the band as a share of the calibrated netback; affects no price
+
+# ----------------------------------------------------------------------------
+# 2. SX-EW CATHODE (produced at the mine, bypasses smelting)
+# ----------------------------------------------------------------------------
+sxew:
+  Chile:          {q: 1130, src: [ICSG-FB26, DERIVED]}
+  Central_Africa: {q: 3000, src: [ICSG-FB26, USGS-MCS26-CU, ASSUMPTION]}   # DRC 2,800 refined, all SX-EW; Zambia ~200
+  USA:            {q: 390,  src: [USGS-MCS26-CU, ASSUMPTION]}
+  Mexico:         {q: 150,  src: ASSUMPTION}
+  Peru:           {q: 100,  src: ASSUMPTION}
+  China:          {q: 100,  src: ASSUMPTION}
+  Other:          {q: 300,  src: ASSUMPTION}   # Australia, Kazakhstan, Myanmar, Iran, Spain and others
+sxew_supply: {band: 0.03, elasticity: 0.05, steps: 151}
+
+# ----------------------------------------------------------------------------
+# 3. SECONDARY REFINED COPPER (from scrap), by cathode-origin region
+# ----------------------------------------------------------------------------
+secondary:
+  China:  {q: 3500, src: [ICSG-FB26, DERIVED]}    # "over one-quarter" of China's 13.6 Mt refined output
+  Europe: {q: 800,  src: ASSUMPTION}
+  Japan:  {q: 300,  src: [ICSG-FB26, ASSUMPTION]} # about one-quarter of Japan's 1.4 Mt is not primary
+  Korea:  {q: 80,   src: ASSUMPTION}
+  USA:    {q: 60,   src: USGS-MCS26-CU}
+  India:  {q: 60,   src: ASSUMPTION}
+  Other:  {q: 400,  src: ASSUMPTION}
+secondary_supply: {band: 0.08, elasticity: 0.30, steps: 101}   # scrap responds more to price; ASSUMPTION
+
+# ----------------------------------------------------------------------------
+# 4. SMELTING AND REFINING OF CONCENTRATE (one stage, located at the smelter)
+#    out      : 2025 cathode output from concentrate (kt Cu)
+#    cap      : concentrate-fed capacity (kt Cu)
+#    cash     : cash conversion cost, US$/t Cu
+#    credit   : by-product credit (acid, precious-metal margin), US$/t Cu
+#    floor    : true = output held at or above `floor_share` x 2025 output
+#               (term contracts, integration with mines, state support)
+#    China's cost level is CALIBRATED to the observed 2025 spot margin.
+# ----------------------------------------------------------------------------
+smelters:
+  China:          {out: 8910, cap: 10100, cash: 330, credit: 190, loc: CN,  floor: false, src: [ICSG-FB26, GACC-2025, CALIBRATED]}
+  Japan:          {out: 1050, cap: 1300,  cash: 700, credit: 230, loc: JP,  floor: true,  src: [ICSG-FB26, USGS-MCS26-CU, ASSUMPTION]}
+  Korea:          {out: 520,  cap: 700,   cash: 600, credit: 230, loc: KR,  floor: true,  src: [USGS-MCS26-CU, ASSUMPTION]}
+  India:          {out: 560,  cap: 1000,  cash: 400, credit: 230, loc: IN,  floor: true,  src: [USGS-MCS26-CU, ICSG-PR-2025, ASSUMPTION]}
+  Chile:          {out: 800,  cap: 1300,  cash: 850, credit: 230, loc: CL,  floor: true,  src: [ICSG-FB26, ASSUMPTION]}
+  Peru:           {out: 250,  cap: 330,   cash: 650, credit: 230, loc: PE,  floor: true,  src: [USGS-MCS26-CU, ASSUMPTION]}
+  Europe:         {out: 1600, cap: 1900,  cash: 800, credit: 230, loc: EU,  floor: true,  src: [USGS-MCS26-CU, ASSUMPTION]}
+  USA:            {out: 300,  cap: 600,   cash: 900, credit: 230, loc: USW, floor: true,  src: [USGS-MCS26-CU, CGEP-2026, ASSUMPTION]}
+  Mexico:         {out: 300,  cap: 400,   cash: 550, credit: 230, loc: MX,  floor: true,  src: [USGS-MCS26-CU, ASSUMPTION]}
+  Canada:         {out: 220,  cap: 300,   cash: 900, credit: 230, loc: CAE, floor: true,  src: [USGS-MCS26-CU, ASSUMPTION]}
+  Indonesia:      {out: 400,  cap: 900,   cash: 450, credit: 230, loc: ID,  floor: true,  src: [USGS-MCS26-CU, ARGUS-CAP-2024, ASSUMPTION]}
+  Australia:      {out: 430,  cap: 550,   cash: 950, credit: 230, loc: AU,  floor: true,  src: [USGS-MCS26-CU, ASSUMPTION]}
+  Russia_Kaz:     {out: 1350, cap: 1350,  cash: 450, credit: 230, loc: RK,  floor: true,  src: [USGS-MCS26-CU, ASSUMPTION]}
+  Central_Africa: {out: 750,  cap: 750,   cash: 600, credit: 230, loc: AF,  floor: true,  src: [ASSUMPTION]}
+  Other:          {out: 400,  cap: 900,   cash: 550, credit: 230, loc: ME,  floor: true,  src: [ASSUMPTION]}
+smelting:
+  tiers: 300           # cost tiers per region, spread evenly over [base - spread, base + spread]
+  spread: 150          # US$/t Cu; ASSUMPTION (sensitivity in run_all.py)
+  floor_share: 1.0     # ex-China output held at >= this share of 2025 output
+  china_base_init: 140 # starting guess for the calibrated China net-cost level
+
+# ----------------------------------------------------------------------------
+# 5. REFINED COPPER DEMAND (2025 use, kt Cu), elasticity at the anchor
+# ----------------------------------------------------------------------------
+demand:
+  China:    {q: 16600, loc: CN,  src: [ICSG-FB26, DERIVED]}  # ~59% of 28.2 Mt
+  Europe:   {q: 3550,  loc: EU,  src: [ICSG-FB26, ASSUMPTION]}  # EU, UK, Turkey within ICSG Europe 14%
+  USA:      {q: 2000,  loc: USW, src: [USGS-MCS26-CU, ASSUMPTION]}  # between reported (1,700) and apparent (2,200)
+  Japan:    {q: 850,   loc: JP,  src: ASSUMPTION}
+  Korea:    {q: 620,   loc: KR,  src: ASSUMPTION}
+  India:    {q: 900,   loc: IN,  src: ASSUMPTION}
+  SE_Asia:  {q: 1650,  loc: SG,  src: ASSUMPTION}  # Taiwan and ASEAN
+  RoW:      {q: 2130,  loc: ME,  src: [DERIVED]}   # residual so that 2025 use equals 2025 refined supply
+demand_elasticity: -0.20   # FERNANDEZ-2018 (-0.21 for South American copper); SR inelastic per SHOJAEDDINI-2025
+demand_qmax_mult: 1.6
+
+# ----------------------------------------------------------------------------
+# 6. TRANSPORT
+# ----------------------------------------------------------------------------
+freight:
+  conc_fixed: 8.0        # US$/wmt
+  conc_per_nm: 0.0032    # US$/wmt per nautical mile; gives ~US$40/wmt Chile-China (LIGHTHOUSE-2025)
+  moisture: 0.09         # wet-to-dry; ASSUMPTION
+  cathode_fixed: 20.0    # US$/t; ASSUMPTION
+  cathode_per_nm: 0.0055 # US$/t per nm; ASSUMPTION
+  local_conc: 5.0        # US$/wmt within a region (concentrator or rail to a domestic smelter); ASSUMPTION
+  local_cathode: 5.0     # US$/t within a region; ASSUMPTION
+  overland:              # US$/t of material added to any shipment leaving these landlocked nodes
+    AF: 200.0            # Copperbelt to Dar es Salaam/Durban by road; ASSUMPTION (EITI-LOBITO-2026 for transit times)
+    MN: 50.0             # Mongolia to Chinese smelters by road/rail; ASSUMPTION
+    RK: 80.0             # Russia/Kazakhstan by rail; ASSUMPTION
+  rail_equivalent_nm:    # landlocked nodes reach others via these ports
+    AF: AF
+    MN: CN
+    RK: CN
+  src: [LIGHTHOUSE-2025, DIST-EST, ASSUMPTION]
+
+# Russian-origin copper may not enter the United States (OFAC-2024).
+blocked_cathode: [[Russia_Kaz, USA]]
+
+# Approximate sea distances, nautical miles (DIST-EST). Symmetric; same key = 0.
+# CL Antofagasta, PE Callao, AF Dar es Salaam, ID Surabaya, AU Townsville, USW Los Angeles,
+# CAW Vancouver, CAE Montreal, MX Guaymas, CN Shanghai, JP Osaka, KR Ulsan, IN Mundra,
+# EU Hamburg, SG Singapore, ME Jeddah.
+distances:
+  CL:  {PE: 800, AF: 8300, ID: 9000, AU: 7200, USW: 4800, CAW: 5800, CAE: 6300, MX: 4200, CN: 10100, JP: 9300, KR: 9700, IN: 11400, EU: 7200, SG: 10500, ME: 10900}
+  PE:  {AF: 8900, ID: 9200, AU: 7600, USW: 4000, CAW: 5000, CAE: 5400, MX: 3300, CN: 9300, JP: 8500, KR: 8900, IN: 11600, EU: 6300, SG: 10600, ME: 10400}
+  AF:  {ID: 5000, AU: 6500, USW: 11500, CAW: 10800, CAE: 8400, MX: 11000, CN: 6600, JP: 7200, KR: 7100, IN: 2600, EU: 6600, SG: 4200, ME: 2800}
+  ID:  {AU: 2000, USW: 7900, CAW: 6800, CAE: 11500, MX: 8000, CN: 2500, JP: 2900, KR: 2800, IN: 3700, EU: 9200, SG: 750, ME: 4900}
+  AU:  {USW: 6300, CAW: 6400, CAE: 9800, MX: 6900, CN: 3900, JP: 3700, KR: 3900, IN: 5000, EU: 10700, SG: 2700, ME: 6300}
+  USW: {CAW: 1100, CAE: 2000, MX: 1100, CN: 5700, JP: 5000, KR: 5200, IN: 9900, EU: 7900, SG: 7700, ME: 10500}
+  CAW: {CAE: 2500, MX: 1900, CN: 5100, JP: 4300, KR: 4600, IN: 9000, EU: 8800, SG: 7100, ME: 10000}
+  CAE: {MX: 4800, CN: 11500, JP: 10800, KR: 11000, IN: 7600, EU: 3300, SG: 10500, ME: 6200}
+  MX:  {CN: 6300, JP: 5600, KR: 5900, IN: 10600, EU: 7300, SG: 8400, ME: 11000}
+  CN:  {JP: 800, KR: 500, IN: 5400, EU: 10500, SG: 2200, ME: 6000}
+  JP:  {KR: 350, IN: 6000, EU: 11000, SG: 2700, ME: 6500}
+  KR:  {IN: 5800, EU: 10800, SG: 2500, ME: 6300}
+  IN:  {EU: 6000, SG: 2600, ME: 1500}
+  EU:  {SG: 8300, ME: 4500}
+  SG:  {ME: 4300}
+
+# ----------------------------------------------------------------------------
+# 7. 2026 UPDATE (used by the backcast and as the base for policy scenarios)
+# ----------------------------------------------------------------------------
+year_2026:
+  lme_price: 13200                 # World Bank October 2026 CMO estimate for the 2026 average (WB-CMO-2026-10)
+  conc_change: -0.019              # world concentrate output, Jan-Sep 2026 y/y (ICSG-BULL-2026-11)
+  conc_overrides: {Mongolia: 0.15} # Oyu Tolgoi ramp-up; ASSUMPTION
+  sxew_change: 0.03                # ICSG reports SX-EW growth in Q1 2026 (ICSG-PR-2026)
+  secondary_change: 0.06           # ICSG forecast of secondary refined growth (ICSG-PR-2025)
+  demand_change: 0.01              # apparent refined usage, Jan-Sep 2026 y/y (ICSG-BULL-2026-11)
+  capacity_additions:              # concentrate-fed, average effective capacity added in 2026 (kt Cu)
+    China: 600                     # CNIA: concentrate-fed capacity "near a ceiling" (REUTERS-CNIA-2026); ASSUMPTION on size
+    Central_Africa: 500            # Kamoa-Kakula 500 kt/yr smelter, first anodes Dec 2025 (METSO-2026); ramping in 2026
+    Indonesia: 300                 # Manyar back in operation Aug 2026; Amman (KATADATA-2026, ARGUS-CAP-2024)
+    India: 200                     # Adani Kutch ramp-up (ARGUS-CAP-2024)
+  floor_changes:                   # 2026 committed output relative to 2025
+    Indonesia: 1.30                # domestic processing mandate with concentrate export curbs
+    Central_Africa: 1.25           # Kamoa smelter ramp-up
+    India: 1.15
+    Japan: 0.95                    # Mitsubishi and JX scaling back (CGEP-2026)
+    Other: 0.85                    # PASAR (Philippines) halted (CGEP-2026)
+  credit_change:                   # change in by-product credits 2026 vs 2025, US$/t Cu; ASSUMPTION
+    China: 80                      # higher gold and silver; domestic acid up to ~$150/t in early 2026 (CRU-SMELT-2026)
+    others: 150                    # same plus higher ex-China acid after China's export curbs and Gulf sulphur disruption

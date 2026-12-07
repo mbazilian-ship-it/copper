@@ -1,0 +1,4 @@
+pulp>=2.8,<4   # PuLP 4 changed the variable API; the model is tested on 3.3.2
+pyyaml>=6.0
+matplotlib>=3.7
+pytest>=7

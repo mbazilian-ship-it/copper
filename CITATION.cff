@@ -1,0 +1,8 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+title: "CUPRUM: a two-stage spatial equilibrium model of copper concentrate and refined copper trade"
+authors:
+  - name: "[Author names to be added]"
+version: 1.0.0
+date-released: 2026-12-07
+license: MIT
